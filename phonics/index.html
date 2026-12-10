@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="연서 파닉스">
+<meta name="theme-color" content="#fff7ec">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>연서 파닉스</title>
+<style>
+  :root { --bg:#fff7ec; --card:#fff; --fg:#2b2733; --muted:#8a8494; --accent:#ff7a59; --focus:#ff7a59; --blue:#4a8cff;
+    --ok:#22b573; --ng:#ff5c6c; --ring:#f0e4d4; --silent:#c9c3cf; }
+  html { font-size: clamp(16px, 4.4vw, 22px); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin:0; min-height:100%; background:var(--bg); color:var(--fg);
+    font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif; }
+  body { display:flex; flex-direction:column; min-height:100dvh; user-select:none; -webkit-user-select:none; }
+  button, input, textarea { font-family: inherit; }
+  .screen { display:none; flex:1; flex-direction:column; width:100%; max-width:32rem; margin:0 auto;
+    padding: max(1rem, env(safe-area-inset-top)) 1rem max(1.2rem, env(safe-area-inset-bottom)); gap:.9rem; }
+  .screen.on { display:flex; }
+  h1 { font-size:1.55rem; margin:.3rem 0 0; }
+  .sub { color:var(--muted); font-size:.88rem; line-height:1.45; }
+  .card { background:var(--card); border-radius:1.1rem; padding:1rem; box-shadow:0 2px 0 var(--ring); }
+  .rules { display:grid; grid-template-columns:1fr 1fr; gap:.7rem; }
+  .rule { background:var(--card); border:0; border-radius:1rem; padding:.9rem .8rem; text-align:left; box-shadow:0 2px 0 var(--ring);
+    display:flex; flex-direction:column; gap:.35rem; cursor:pointer; color:var(--fg); }
+  .rule b { font-size:1.1rem; }
+  .rule .ex { color:var(--muted); font-size:.8rem; }
+  .stars { font-size:.85rem; letter-spacing:.05rem; }
+  .rule.wide { grid-column: 1 / -1; background:#fff0e8; }
+  .btn { background:var(--accent); color:#fff; border:0; border-radius:.9rem; padding:.85rem 1.1rem; font-size:1.05rem; font-weight:700;
+    min-height:3rem; cursor:pointer; }
+  .btn.blue { background:var(--blue); } .btn.ghost { background:var(--card); color:var(--fg); box-shadow:0 2px 0 var(--ring); }
+  .btn.ok { background:var(--ok); } .btn:disabled { opacity:.45; }
+  .row { display:flex; gap:.6rem; align-items:center; flex-wrap:wrap; }
+  .row.spread { justify-content:space-between; }
+  .top { display:flex; align-items:center; gap:.6rem; }
+  .top .x { background:none; border:0; font-size:1.4rem; color:var(--muted); padding:.2rem .4rem; cursor:pointer; }
+  .bar { flex:1; height:.7rem; background:var(--ring); border-radius:1rem; overflow:hidden; }
+  .bar i { display:block; height:100%; background:var(--accent); width:0; transition:width .3s; }
+  .step { font-size:.8rem; color:var(--muted); font-weight:700; }
+  .tip { background:#fff0e8; border-radius:.9rem; padding:.8rem .9rem; font-size:.95rem; line-height:1.5; }
+  .word { font-size:2.6rem; font-weight:800; letter-spacing:.02em; text-align:center; font-family: "Avenir Next", "Helvetica Neue", sans-serif; }
+  .word .c { padding:0 .02em; } .word .f { color:var(--focus); } .word .s { color:var(--silent); }
+  .word.sep .c { border-bottom:.18rem solid var(--ring); margin:0 .08em; }
+  .learn-list { display:flex; flex-direction:column; gap:.6rem; }
+  .learn-item { display:flex; align-items:center; justify-content:space-between; background:var(--card); border-radius:1rem; padding:.5rem .8rem; box-shadow:0 2px 0 var(--ring); }
+  .learn-item .word { font-size:1.9rem; text-align:left; }
+  .say { background:#eef4ff; border:0; border-radius:.8rem; font-size:1.3rem; min-width:3rem; min-height:3rem; cursor:pointer; }
+  .say.heard { background:#e3f7ee; }
+  .big-say { display:flex; justify-content:center; gap:.8rem; }
+  .big-say .say { font-size:1.8rem; min-width:4.4rem; min-height:4.4rem; border-radius:1.2rem; }
+  .slots { display:flex; justify-content:center; gap:.4rem; flex-wrap:wrap; min-height:3.6rem; }
+  .slot { min-width:3rem; height:3.4rem; border-radius:.8rem; border:.15rem dashed #d8cbbb; background:#fffaf3;
+    display:flex; align-items:center; justify-content:center; font-size:1.6rem; font-weight:800; padding:0 .5rem; cursor:pointer; }
+  .slot.fill { border-style:solid; border-color:var(--blue); background:#fff; }
+  .slot.bad { border-color:var(--ng); background:#ffe9ec; animation: shake .35s; }
+  .slot.good { border-color:var(--ok); background:#e3f7ee; }
+  .tiles { display:flex; justify-content:center; gap:.5rem; flex-wrap:wrap; }
+  .tile { min-width:3.2rem; height:3.4rem; border-radius:.8rem; border:0; background:var(--blue); color:#fff; font-size:1.6rem; font-weight:800;
+    padding:0 .6rem; box-shadow:0 3px 0 #2f6ad6; cursor:pointer; }
+  .tile.used { visibility:hidden; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+  .answer { width:100%; font-size:2rem; text-align:center; padding:.7rem; border-radius:1rem; border:.15rem solid var(--ring);
+    background:#fff; font-weight:800; letter-spacing:.05em; user-select:text; -webkit-user-select:text; }
+  .answer:focus { outline:none; border-color:var(--blue); }
+  .marks { text-align:center; font-size:2rem; font-weight:800; letter-spacing:.08em; min-height:2.6rem; }
+  .marks .o { color:var(--ok); } .marks .n { color:var(--ng); text-decoration:underline; }
+  .msg { text-align:center; font-size:1.05rem; min-height:1.6rem; font-weight:700; }
+  .msg.ok { color:var(--ok); } .msg.ng { color:var(--ng); }
+  .mic { font-size:2.2rem; width:6rem; height:6rem; border-radius:50%; border:0; background:var(--accent); color:#fff; cursor:pointer; margin:0 auto; display:block;
+    box-shadow:0 4px 0 #d85c3d; }
+  .mic.on { background:var(--ng); animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { transform: scale(1.07); } }
+  .heard { text-align:center; color:var(--muted); font-size:.9rem; min-height:1.3rem; }
+  .spacer { flex:1; }
+  .done-emoji { font-size:4rem; text-align:center; }
+  textarea { width:100%; min-height:6rem; font-size:1.1rem; border-radius:.9rem; border:.15rem solid var(--ring); padding:.7rem; user-select:text; -webkit-user-select:text; }
+  table { width:100%; border-collapse:collapse; font-size:.9rem; } td, th { padding:.35rem .3rem; border-bottom:1px solid var(--ring); text-align:left; }
+  .hidden { display:none !important; }
+</style>
+</head>
+<body>
+
+<!-- 홈 -->
+<section class="screen on" id="home">
+  <h1>🐣 연서 파닉스</h1>
+  <div class="sub">하루에 규칙 하나, 10분만! 듣고 → 조각 맞추고 → 쓰고 → 읽어요.</div>
+  <div class="rules" id="ruleList"></div>
+  <div class="row">
+    <button class="btn ghost" id="openStats">📒 기록 보기</button>
+  </div>
+  <div class="sub">⭐ = 끝낸 단계(듣기·조각·쓰기·읽기). 엄마·아빠 폰과 연서 폰 기록은 따로 저장돼요.</div>
+</section>
+
+<!-- 학원 단어 입력 -->
+<section class="screen" id="custom">
+  <div class="top"><button class="x" data-home>✕</button><b>학원 단어 넣기</b></div>
+  <div class="sub">학원에서 외워야 하는 영어 단어를 쉼표나 줄바꿈으로 적어 주세요(최대 20개). 저장하면 같은 순서로 연습해요.</div>
+  <textarea id="customText" placeholder="marker, pencil, chair"></textarea>
+  <button class="btn" id="saveCustom">저장하고 시작</button>
+</section>
+
+<!-- 레슨 -->
+<section class="screen" id="lesson">
+  <div class="top"><button class="x" data-home>✕</button><div class="bar"><i id="barFill"></i></div></div>
+  <div class="step" id="stepLabel"></div>
+
+  <div id="pLearn" class="hidden">
+    <div class="tip" id="ruleTip"></div>
+    <div class="sub">🔊을 눌러 하나씩 들어 보세요. <b style="color:var(--focus)">주황색</b>이 오늘의 소리, 회색은 소리 없는 글자예요.</div>
+    <div class="learn-list" id="learnList"></div>
+    <button class="btn" id="learnNext">다 들었어요 →</button>
+  </div>
+
+  <div id="pBuild" class="hidden">
+    <div class="sub" style="text-align:center">잘 듣고, 소리 조각을 순서대로 눌러요</div>
+    <div class="big-say"><button class="say" data-speak="1">🔊</button><button class="say" data-speak="0.5">🐢</button></div>
+    <div class="slots" id="slots"></div>
+    <div class="msg" id="buildMsg"></div>
+    <div class="tiles" id="tiles"></div>
+  </div>
+
+  <div id="pSpell" class="hidden">
+    <div class="sub" style="text-align:center">잘 듣고 써 보세요. <b>띄우지 말고 붙여서!</b></div>
+    <div class="big-say"><button class="say" data-speak="1">🔊</button><button class="say" data-speak="0.5">🐢</button></div>
+    <input class="answer" id="spellIn" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" enterkeyhint="done">
+    <div class="marks" id="spellMarks"></div>
+    <div class="msg" id="spellMsg"></div>
+    <button class="btn" id="spellGo">확인</button>
+  </div>
+
+  <div id="pRead" class="hidden">
+    <div class="sub" style="text-align:center">먼저 소리 내어 읽고, 🔊로 맞는지 들어 봐요</div>
+    <div class="word sep" id="readWord"></div>
+    <div class="big-say"><button class="say" data-speak="1">🔊</button><button class="say" data-speak="0.5">🐢</button></div>
+    <button class="mic" id="micBtn">🎤</button>
+    <div class="heard" id="heard"></div>
+    <div class="msg" id="readMsg"></div>
+    <div class="row" style="justify-content:center">
+      <button class="btn ghost" id="recBtn">🎙 내 목소리 녹음</button>
+      <button class="btn ghost hidden" id="playBtn">▶ 내 목소리 듣기</button>
+    </div>
+    <div class="row hidden" id="judgeRow" style="justify-content:center">
+      <button class="btn ok" id="judgeOk">잘 읽었어요 ✓</button>
+      <button class="btn ghost" id="judgeAgain">다시 할래요</button>
+    </div>
+  </div>
+
+  <div id="pDone" class="hidden">
+    <div class="done-emoji" id="doneEmoji">🎉</div>
+    <h1 style="text-align:center" id="doneTitle">잘했어요!</h1>
+    <div class="card sub" id="doneText" style="font-size:1rem;color:var(--fg)"></div>
+    <button class="btn" id="doneNext">다음 단계 →</button>
+    <button class="btn ghost" data-home>처음으로</button>
+  </div>
+  <div class="spacer"></div>
+</section>
+
+<!-- 기록 -->
+<section class="screen" id="stats">
+  <div class="top"><button class="x" data-home>✕</button><b>📒 기록</b></div>
+  <div class="card"><b>자주 틀린 단어</b><div id="hardWords" class="sub" style="margin-top:.4rem"></div></div>
+  <div class="card"><b>최근 연습</b><table id="logTable"></table></div>
+  <button class="btn ghost" id="resetAll">기록 모두 지우기</button>
+</section>
+
+<script src="engine.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const STEPS = ['learn', 'build', 'spell', 'read'];
+  const STEP_NAME = { learn: '① 듣기', build: '② 조각 맞추기', spell: '③ 받아쓰기', read: '④ 소리 내어 읽기' };
+  const KEY = 'ph:v1';
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+  // 학원 단어 기본값 = 12/10 받아쓰기 영상 단어
+  let db = Object.assign({ rules: {}, wrongs: {}, log: [], custom: ['marker', 'pencil', 'chair'] }, load());
+  const save = () => localStorage.setItem(KEY, JSON.stringify(db));
+
+  const customRule = () => ({ id: 'custom', title: '학원 단어', focus: [], tip: '학원에서 배운 단어예요. 색깔 조각은 두 글자가 한 소리!', words: db.custom });
+
+  // ---------- 소리 ----------
+  let voice = null;
+  const pickVoice = () => {
+    const vs = ('speechSynthesis' in window) ? speechSynthesis.getVoices().filter(v => /^en[-_]US/i.test(v.lang)) : [];
+    voice = vs.find(v => /Samantha|Google US English|Aria|Jenny/i.test(v.name)) || vs[0] || null;
+  };
+  if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+  function speak(text, rate = 0.85) {
+    if (!('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-US'; u.rate = rate; if (voice) u.voice = voice;
+    speechSynthesis.speak(u);
+  }
+
+  // ---------- 화면 ----------
+  function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); window.scrollTo(0, 0); }
+  document.addEventListener('click', e => {
+    if (e.target.closest('[data-home]')) { stopAll(); renderHome(); show('home'); }
+    const sp = e.target.closest('[data-speak]');
+    if (sp && cur.word) speak(cur.word, parseFloat(sp.dataset.speak) * 0.85);
+  });
+
+  function wordHTML(w, focus) {
+    const cs = PH.chunk(w), se = PH.silentEIndex(cs);
+    return cs.map((c, i) => {
+      const cls = i === se ? 's' : (focus.length ? focus.includes(c) : c.length > 1) ? 'f' : '';
+      return `<span class="c ${cls}">${c}</span>`;
+    }).join('');
+  }
+
+  function starsOf(id) { const r = db.rules[id] || {}; return STEPS.map(s => r[s] ? '⭐' : '☆').join(''); }
+
+  function renderHome() {
+    const list = $('ruleList'); list.innerHTML = '';
+    const mk = (rule, wide) => {
+      const b = document.createElement('button');
+      b.className = 'rule' + (wide ? ' wide' : '');
+      const ex = rule.words.length ? rule.words.slice(0, 4).join(' · ') : '단어를 넣어 주세요';
+      b.innerHTML = `<b>${rule.title}</b><span class="ex">${ex}</span><span class="stars">${starsOf(rule.id)}</span>`;
+      b.onclick = () => rule.id === 'custom' ? openCustom() : startRule(rule);
+      list.appendChild(b);
+    };
+    mk(customRule(), true);
+    PH.RULES.forEach(r => mk(r));
+  }
+
+  function openCustom() {
+    $('customText').value = db.custom.join(', ');
+    show('custom');
+  }
+  $('saveCustom').onclick = () => {
+    db.custom = PH.parseWordList($('customText').value); save();
+    if (!db.custom.length) { alert('영어 단어를 하나 이상 적어 주세요'); return; }
+    startRule(customRule());
+  };
+
+  // ---------- 레슨 ----------
+  let cur = { rule: null, step: null, queue: [], idx: 0, total: 0, firstWrong: new Set(), word: '' };
+
+  function startRule(rule) {
+    const done = db.rules[rule.id] || {};
+    const next = STEPS.find(s => !done[s]) || 'learn';
+    cur.rule = rule; startStep(next); show('lesson');
+  }
+
+  function startStep(step) {
+    cur.step = step; cur.firstWrong = new Set();
+    cur.queue = step === 'learn' ? [] : PH.shuffle(cur.rule.words);
+    cur.total = cur.queue.length; cur.idx = 0;
+    ['pLearn', 'pBuild', 'pSpell', 'pRead', 'pDone'].forEach(p => $(p).classList.add('hidden'));
+    $('stepLabel').textContent = `${cur.rule.title} · ${STEP_NAME[step]}`;
+    if (step === 'learn') return renderLearn();
+    nextItem();
+  }
+
+  function setBar() { $('barFill').style.width = cur.total ? Math.min(100, cur.idx / cur.total * 100) + '%' : '0%'; }
+
+  function renderLearn() {
+    $('pLearn').classList.remove('hidden');
+    $('ruleTip').textContent = '💡 ' + cur.rule.tip;
+    const box = $('learnList'); box.innerHTML = '';
+    cur.rule.words.forEach(w => {
+      const d = document.createElement('div'); d.className = 'learn-item';
+      d.innerHTML = `<div class="word">${wordHTML(w, cur.rule.focus)}</div><div class="row"><button class="say">🔊</button><button class="say">🐢</button></div>`;
+      const [a, b] = d.querySelectorAll('.say');
+      a.onclick = () => { speak(w); a.classList.add('heard'); };
+      b.onclick = () => { speak(w, 0.45); b.classList.add('heard'); };
+      box.appendChild(d);
+    });
+    $('barFill').style.width = '100%';
+  }
+  $('learnNext').onclick = () => finishStep();
+
+  function nextItem() {
+    setBar();
+    if (!cur.queue.length) return finishStep();
+    cur.word = cur.queue.shift();
+    cur.tries = 0;
+    ({ build: renderBuild, spell: renderSpell, read: renderRead })[cur.step]();
+    // 읽기 단계는 정답 소리를 먼저 들려주지 않는다(스스로 읽게).
+    if (cur.step !== 'read') setTimeout(() => speak(cur.word), 250);
+  }
+
+  // 처음 틀린 단어만 1회 더 뒤에 붙인다(단계당 단어별 최대 1회 — 무한 반복 방지).
+  function miss() {
+    if (cur.tries !== 1) return;
+    db.wrongs[cur.word] = (db.wrongs[cur.word] || 0) + 1; save();
+    if (!cur.firstWrong.has(cur.word)) { cur.firstWrong.add(cur.word); cur.queue = PH.requeue(cur.queue, cur.word); }
+  }
+  function correct(next) {
+    if (!cur.seen) cur.seen = new Set();
+    if (!cur.seen.has(cur.word)) { cur.seen.add(cur.word); cur.idx++; }
+    speak(cur.word);
+    setTimeout(next || nextItem, 900);
+  }
+
+  // ② 조각 맞추기
+  let tiles = [], filled = [];
+  function renderBuild() {
+    $('pBuild').classList.remove('hidden'); $('buildMsg').textContent = ''; $('buildMsg').className = 'msg';
+    tiles = PH.buildTiles(cur.word).map((t, i) => ({ t, i, used: false }));
+    filled = new Array(PH.chunk(cur.word).length).fill(null);
+    drawBuild();
+  }
+  function drawBuild() {
+    const s = $('slots'); s.innerHTML = '';
+    filled.forEach((f, k) => {
+      const d = document.createElement('div'); d.className = 'slot' + (f ? ' fill' : ''); d.textContent = f ? f.t : '';
+      d.onclick = () => { if (f) { f.used = false; filled[k] = null; drawBuild(); } };
+      s.appendChild(d);
+    });
+    const t = $('tiles'); t.innerHTML = '';
+    tiles.forEach(tl => {
+      const b = document.createElement('button'); b.className = 'tile' + (tl.used ? ' used' : ''); b.textContent = tl.t;
+      b.onclick = () => {
+        const k = filled.indexOf(null); if (k < 0) return;
+        tl.used = true; filled[k] = tl; drawBuild();
+        if (!filled.includes(null)) checkBuild();
+      };
+      t.appendChild(b);
+    });
+  }
+  function checkBuild() {
+    const want = PH.chunk(cur.word);
+    const slots = $('slots').children;
+    const okAll = filled.every((f, k) => f.t === want[k]);
+    cur.tries++;
+    if (okAll) {
+      [...slots].forEach(x => x.classList.add('good'));
+      $('buildMsg').textContent = '딩동댕! ' + cur.word; $('buildMsg').className = 'msg ok';
+      return correct();
+    }
+    miss();
+    filled.forEach((f, k) => { if (f.t !== want[k]) { slots[k].classList.add('bad'); } });
+    $('buildMsg').textContent = cur.tries >= 2 ? '빨간 칸을 다시 골라 봐요. 🐢로 천천히 들어 봐요' : '아까워요! 빨간 칸만 다시';
+    $('buildMsg').className = 'msg ng';
+    setTimeout(() => { filled.forEach((f, k) => { if (f.t !== want[k]) { f.used = false; filled[k] = null; } }); drawBuild(); }, 700);
+  }
+
+  // ③ 받아쓰기
+  function renderSpell() {
+    $('pSpell').classList.remove('hidden');
+    $('spellIn').value = ''; $('spellMarks').innerHTML = ''; $('spellMsg').textContent = ''; $('spellMsg').className = 'msg';
+    setTimeout(() => $('spellIn').focus(), 300);
+  }
+  function checkSpell() {
+    const typed = $('spellIn').value;
+    if (!typed.trim()) return;
+    const g = PH.gradeSpelling(cur.word, typed);
+    cur.tries++;
+    if (g.ok) {
+      $('spellMarks').innerHTML = `<span class="o">${cur.word}</span>`;
+      $('spellMsg').textContent = '완벽해요!'; $('spellMsg').className = 'msg ok';
+      return correct();
+    }
+    miss();
+    if (g.spaced && g.joinedOk) {
+      $('spellMsg').textContent = '철자는 맞아요! 띄우지 말고 붙여 써요 👉 ' + cur.word;
+    } else {
+      $('spellMarks').innerHTML = g.marks.map(m => `<span class="${m.ok ? 'o' : 'n'}">${m.ch || '_'}</span>`).join('');
+      $('spellMsg').innerHTML = cur.tries >= 2
+        ? `정답은 <span class="word" style="font-size:1.6rem">${wordHTML(cur.word, cur.rule.focus)}</span> — 보고 한 번 더 써 봐요`
+        : '빨간 글자를 다시 들어 보고 고쳐 봐요';
+    }
+    $('spellMsg').className = 'msg ng';
+    $('spellIn').value = ''; $('spellIn').focus();
+  }
+  $('spellGo').onclick = checkSpell;
+  $('spellIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); checkSpell(); } });
+
+  // ④ 소리 내어 읽기
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let rec = null, mediaRec = null, recUrl = null;
+  function renderRead() {
+    $('pRead').classList.remove('hidden');
+    $('readWord').innerHTML = wordHTML(cur.word, cur.rule.focus);
+    $('heard').textContent = ''; $('readMsg').textContent = ''; $('readMsg').className = 'msg';
+    $('playBtn').classList.add('hidden'); $('recBtn').textContent = '🎙 내 목소리 녹음';
+    $('judgeRow').classList.toggle('hidden', !!SR);
+    $('micBtn').classList.toggle('hidden', !SR);
+    if (!SR) $('readMsg').textContent = '이 폰은 말 알아듣기가 안 돼요. 녹음해서 들어 보고, 엄마·아빠가 ✓를 눌러 주세요';
+  }
+  $('micBtn').onclick = () => {
+    if (rec) { rec.stop(); return; }
+    speechSynthesis.cancel && speechSynthesis.cancel();
+    rec = new SR(); rec.lang = 'en-US'; rec.maxAlternatives = 5; rec.interimResults = false;
+    $('micBtn').classList.add('on'); $('heard').textContent = '듣고 있어요…';
+    rec.onresult = ev => {
+      const alts = [...ev.results[0]].map(a => a.transcript);
+      $('heard').textContent = '들린 말: ' + alts[0];
+      cur.tries++;
+      if (PH.gradeReading(cur.word, alts)) {
+        $('readMsg').textContent = '정확해요! 🎉'; $('readMsg').className = 'msg ok';
+        correct();
+      } else {
+        miss();
+        $('readMsg').textContent = cur.tries >= 2 ? '🔊로 듣고 따라 해 봐요. 그래도 어려우면 아래 ✓를 눌러도 돼요' : '한 번 더! 주황색 소리에 힘을 줘요';
+        $('readMsg').className = 'msg ng';
+        if (cur.tries >= 2) $('judgeRow').classList.remove('hidden');
+      }
+    };
+    rec.onerror = ev => { $('heard').textContent = ev.error === 'not-allowed' ? '마이크를 허용해 주세요' : '잘 안 들렸어요. 다시 눌러 주세요'; };
+    rec.onend = () => { rec = null; $('micBtn').classList.remove('on'); };
+    try { rec.start(); } catch { rec = null; $('micBtn').classList.remove('on'); }
+  };
+
+  $('recBtn').onclick = async () => {
+    if (mediaRec && mediaRec.state === 'recording') { mediaRec.stop(); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const chunks = [];
+      mediaRec = new MediaRecorder(stream);
+      mediaRec.ondataavailable = e => chunks.push(e.data);
+      mediaRec.onstop = () => {
+        stream.getTracks().forEach(t => t.stop());
+        if (recUrl) URL.revokeObjectURL(recUrl);
+        recUrl = URL.createObjectURL(new Blob(chunks, { type: mediaRec.mimeType }));
+        $('recBtn').textContent = '🎙 다시 녹음'; $('playBtn').classList.remove('hidden');
+        if (!SR) $('judgeRow').classList.remove('hidden');
+      };
+      mediaRec.start(); $('recBtn').textContent = '⏹ 녹음 멈추기';
+      setTimeout(() => mediaRec && mediaRec.state === 'recording' && mediaRec.stop(), 4000);
+    } catch { $('heard').textContent = '마이크를 쓸 수 없어요'; }
+  };
+  $('playBtn').onclick = () => { if (recUrl) new Audio(recUrl).play(); };
+  $('judgeOk').onclick = () => { if (!cur.tries) cur.tries = 1; $('readMsg').textContent = '좋아요!'; $('readMsg').className = 'msg ok'; correct(); };
+  $('judgeAgain').onclick = () => { cur.tries++; miss(); speak(cur.word, 0.5); };
+
+  function stopAll() {
+    try { rec && rec.stop(); } catch {}
+    try { mediaRec && mediaRec.state === 'recording' && mediaRec.stop(); } catch {}
+    'speechSynthesis' in window && speechSynthesis.cancel();
+  }
+
+  function finishStep() {
+    stopAll();
+    const r = db.rules[cur.rule.id] = db.rules[cur.rule.id] || {};
+    r[cur.step] = true;
+    const words = cur.rule.words.length;
+    const firstOk = cur.step === 'learn' ? words : words - cur.firstWrong.size;
+    db.log.unshift({ d: new Date().toISOString(), rule: cur.rule.title, step: STEP_NAME[cur.step], ok: firstOk, n: words });
+    db.log = db.log.slice(0, 60); save();
+    cur.seen = null;
+    ['pLearn', 'pBuild', 'pSpell', 'pRead'].forEach(p => $(p).classList.add('hidden'));
+    $('pDone').classList.remove('hidden'); $('barFill').style.width = '100%';
+    const i = STEPS.indexOf(cur.step), nxt = STEPS[i + 1];
+    $('doneEmoji').textContent = ['🎧', '🧩', '✏️', '🗣️'][i];
+    $('doneTitle').textContent = `${STEP_NAME[cur.step]} 끝!`;
+    const missed = [...cur.firstWrong];
+    $('doneText').innerHTML = cur.step === 'learn' ? `오늘의 소리: <b>${cur.rule.title}</b><br>${cur.rule.tip}`
+      : `한 번에 맞힌 단어 <b>${firstOk} / ${words}</b>` + (missed.length ? `<br>다시 연습한 단어: ${missed.join(', ')}` : '<br>전부 한 번에! 최고예요 👏');
+    $('doneNext').classList.toggle('hidden', !nxt);
+    $('doneNext').onclick = () => startStep(nxt);
+    if (!nxt) $('doneTitle').textContent = `${cur.rule.title} 다 끝냈어요! ⭐⭐⭐⭐`;
+  }
+
+  // ---------- 기록 ----------
+  $('openStats').onclick = () => {
+    const hard = Object.entries(db.wrongs).sort((a, b) => b[1] - a[1]).slice(0, 12);
+    $('hardWords').innerHTML = hard.length ? hard.map(([w, n]) => `<b>${w}</b> ${n}번`).join(' · ') : '아직 없어요';
+    $('logTable').innerHTML = '<tr><th>날짜</th><th>규칙</th><th>단계</th><th>한 번에</th></tr>' + db.log.slice(0, 20).map(l => {
+      const d = new Date(l.d); return `<tr><td>${d.getMonth() + 1}/${d.getDate()}</td><td>${l.rule}</td><td>${l.step}</td><td>${l.ok}/${l.n}</td></tr>`;
+    }).join('');
+    show('stats');
+  };
+  $('resetAll').onclick = () => { if (confirm('기록을 모두 지울까요? (학원 단어 목록은 남겨요)')) { db = { rules: {}, wrongs: {}, log: [], custom: db.custom }; save(); renderHome(); show('home'); } };
+
+  renderHome();
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>
